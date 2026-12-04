@@ -8,15 +8,19 @@
 
   /* ---------- nav: solid on scroll ---------- */
   var nav = document.getElementById('nav');
-  function onScroll() {
-    nav.classList.toggle('scrolled', window.scrollY > 40);
+  if (nav) {
+    var onScroll = function () {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
 
   /* ---------- mobile menu ---------- */
   var burger = document.getElementById('navBurger');
   var links = document.getElementById('navLinks');
+
+  if (burger && links) {
 
   function closeMenu() {
     burger.classList.remove('open');
@@ -37,6 +41,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeMenu();
   });
+
+  }
 
   /* ---------- reveal on scroll (staggered per section) ---------- */
   var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
