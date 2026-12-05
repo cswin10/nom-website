@@ -77,22 +77,53 @@
     revealEls.forEach(function (el) { el.classList.add('in'); });
   }
 
-  /* ---------- hero video: only shown once it can actually play ---------- */
+  /* ---------- hero video ----------
+     Sources are attached here rather than in the markup so phones only ever
+     fetch the light encode. play() is called straight away: iOS Safari does
+     not buffer (so never fires canplay) until playback is asked for. The
+     film fades in over the poster once frames are actually moving. */
   var heroVideo = document.getElementById('heroVideo');
   if (heroVideo && !prefersReduced) {
-    // phones get the lighter encode so the hero is not 5MB on mobile data
-    if (window.matchMedia('(max-width: 880px)').matches) {
-      Array.prototype.forEach.call(heroVideo.querySelectorAll('source'), function (src) {
-        if (src.dataset.mobile) src.src = src.dataset.mobile;
-      });
-    }
+    var small = window.matchMedia('(max-width: 880px)').matches;
+    Array.prototype.forEach.call(heroVideo.querySelectorAll('source'), function (src) {
+      src.src = (small && src.dataset.mobile) || src.dataset.src;
+    });
+
+    // iOS only allows unprompted playback when these are set before play()
+    heroVideo.muted = true;
+    heroVideo.defaultMuted = true;
+    heroVideo.playsInline = true;
+    heroVideo.autoplay = true;
     heroVideo.preload = 'auto';
-    heroVideo.addEventListener('canplay', function () {
-      heroVideo.classList.add('ready');
+
+    var showVideo = function () { heroVideo.classList.add('ready'); };
+    heroVideo.addEventListener('playing', showVideo);
+    heroVideo.addEventListener('timeupdate', function onTime() {
+      if (heroVideo.currentTime > 0) {
+        showVideo();
+        heroVideo.removeEventListener('timeupdate', onTime);
+      }
+    });
+
+    var startVideo = function () {
       var playing = heroVideo.play();
       if (playing && playing.catch) playing.catch(function () {});
-    });
+    };
+
     heroVideo.load();
+    startVideo();
+
+    // Low Power Mode and data savers refuse unprompted playback, so try
+    // again on the first touch, and whenever the tab comes back into view
+    var nudge = function () {
+      if (heroVideo.paused) startVideo();
+    };
+    ['touchstart', 'click', 'scroll'].forEach(function (evt) {
+      window.addEventListener(evt, nudge, { passive: true, once: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) nudge();
+    });
   }
 
   /* ---------- cookie consent + the map it gates ---------- */
