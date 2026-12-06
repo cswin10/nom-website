@@ -81,15 +81,20 @@
      Sources are attached here rather than in the markup so phones only ever
      fetch the light encode. play() is called straight away: iOS Safari does
      not buffer (so never fires canplay) until playback is asked for. The
-     film fades in over the poster once frames are actually moving. */
+     film fades in over the poster once frames are actually moving, and the
+     Pause / Play control means it can always be stopped or started by hand. */
   var heroVideo = document.getElementById('heroVideo');
-  if (heroVideo && !prefersReduced) {
+  if (heroVideo) {
+    var filmBtn = document.getElementById('heroFilm');
+    var userPaused = false;
+    var lastRefusal = '';
+
     var small = window.matchMedia('(max-width: 880px)').matches;
     Array.prototype.forEach.call(heroVideo.querySelectorAll('source'), function (src) {
       src.src = (small && src.dataset.mobile) || src.dataset.src;
     });
 
-    // iOS only allows unprompted playback when these are set before play()
+    // browsers only allow unprompted playback when these are set before play()
     heroVideo.muted = true;
     heroVideo.defaultMuted = true;
     heroVideo.playsInline = true;
@@ -105,25 +110,75 @@
       }
     });
 
+    var syncBtn = function () {
+      if (!filmBtn) return;
+      filmBtn.textContent = heroVideo.paused ? 'Play film' : 'Pause film';
+      filmBtn.classList.toggle('is-paused', heroVideo.paused);
+    };
+    heroVideo.addEventListener('play', syncBtn);
+    heroVideo.addEventListener('pause', syncBtn);
+
     var startVideo = function () {
       var playing = heroVideo.play();
-      if (playing && playing.catch) playing.catch(function () {});
+      if (playing && playing.catch) {
+        playing.catch(function (err) {
+          lastRefusal = (err && err.name) || 'refused';
+          syncBtn();
+        });
+      }
     };
+
+    if (filmBtn) {
+      filmBtn.hidden = false;
+      filmBtn.addEventListener('click', function () {
+        if (heroVideo.paused) {
+          userPaused = false;
+          startVideo();
+        } else {
+          userPaused = true;
+          heroVideo.pause();
+        }
+      });
+    }
 
     heroVideo.load();
     startVideo();
+    syncBtn();
 
     // Low Power Mode and data savers refuse unprompted playback, so try
     // again on the first touch, and whenever the tab comes back into view
     var nudge = function () {
-      if (heroVideo.paused) startVideo();
+      if (heroVideo.paused && !userPaused) startVideo();
     };
-    ['touchstart', 'click', 'scroll'].forEach(function (evt) {
+    ['touchstart', 'click', 'keydown', 'scroll'].forEach(function (evt) {
       window.addEventListener(evt, nudge, { passive: true, once: true });
     });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) nudge();
     });
+
+    // add ?video to the address to see what the browser is doing with the film
+    if (/[?&]video\b/.test(window.location.search)) {
+      var readout = document.createElement('pre');
+      readout.style.cssText = 'position:fixed;left:8px;top:8px;z-index:999;margin:0;padding:8px 10px;' +
+        'background:rgba(0,0,0,.82);color:#fff;font:12px/1.5 monospace;white-space:pre-wrap;max-width:92vw';
+      document.body.appendChild(readout);
+      var probe = document.createElement('video');
+      setInterval(function () {
+        readout.textContent = [
+          'reduced motion: ' + prefersReduced,
+          'can play mp4: ' + (probe.canPlayType('video/mp4; codecs="avc1.64001f"') || 'no'),
+          'can play webm: ' + (probe.canPlayType('video/webm; codecs="vp9"') || 'no'),
+          'source: ' + (heroVideo.currentSrc.split('/').pop() || 'none'),
+          'paused: ' + heroVideo.paused + '  time: ' + heroVideo.currentTime.toFixed(1),
+          'readyState: ' + heroVideo.readyState + '  networkState: ' + heroVideo.networkState,
+          'error: ' + (heroVideo.error ? heroVideo.error.code + ' ' + (heroVideo.error.message || '') : 'none'),
+          'play refused: ' + (lastRefusal || 'no'),
+          'shown: ' + heroVideo.classList.contains('ready'),
+          navigator.userAgent
+        ].join('\n');
+      }, 400);
+    }
   }
 
   /* ---------- cookie consent + the map it gates ---------- */
