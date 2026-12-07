@@ -356,47 +356,6 @@ p + p { margin-top: 1rem; }
 
 .hero-video.ready { opacity: 1; }
 
-.hero-film {
-  position: absolute;
-  right: max(1.5rem, calc((100% - 1160px) / 2));
-  bottom: 4.6rem;
-  z-index: 4;
-  padding: 0.4rem 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  color: rgba(250, 245, 238, 0.72);
-  text-shadow: 0 1px 10px rgba(20, 16, 12, 0.7);
-  cursor: pointer;
-  transition: color 0.25s var(--ease);
-}
-
-.hero-film::before {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 0.72em;
-  margin-right: 0.6em;
-  border-left: 0.17em solid currentColor;
-  border-right: 0.17em solid currentColor;
-  vertical-align: -0.04em;
-}
-
-.hero-film.is-paused::before {
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 0.38em 0 0.38em 0.6em;
-  border-color: transparent transparent transparent currentColor;
-}
-
-.hero-film:hover,
-.hero-film:focus-visible { color: var(--cream); }
-
-.hero-film[hidden] { display: none; }
-
 .hero-vignette {
   position: absolute;
   inset: 0;
@@ -1377,7 +1336,6 @@ p + p { margin-top: 1rem; }
 
 @media (max-width: 880px) {
   .hero-video { inset: 0 0 auto 0; height: 36svh; }
-  .hero-film { top: calc(36svh - 2.5rem); bottom: auto; right: 1.25rem; }
 
   /* stack on small screens: .hero is a flex row, so a static strip would
      otherwise become a second column beside the copy */
@@ -1616,13 +1574,6 @@ p + p { margin-top: 1rem; }
 .landing-foot p { margin: 0; }
 .landing-foot a { color: rgba(250, 245, 238, 0.78); text-decoration: none; }
 .landing-foot a:hover { color: var(--cream); }
-
-/* the pause control sits out of the way in the top corner */
-.landing-page .hero-film {
-  top: 1.2rem;
-  bottom: auto;
-  right: max(1.25rem, calc((100% - 1160px) / 2));
-}
 
 @media (max-width: 880px) {
   .landing-page .hero-content { padding: 4.5rem 0 2rem; }
