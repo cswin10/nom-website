@@ -81,17 +81,15 @@
      Sources are attached here rather than in the markup so phones only ever
      fetch the light encode. play() is called straight away: iOS Safari does
      not buffer (so never fires canplay) until playback is asked for. The
-     film fades in over the poster once frames are actually moving, and the
-     Pause / Play control means it can always be stopped or started by hand. */
+     film fades in over the poster once frames are actually moving. */
   var heroVideo = document.getElementById('heroVideo');
   if (heroVideo) {
-    var filmBtn = document.getElementById('heroFilm');
-    var userPaused = false;
     var lastRefusal = '';
 
     var small = window.matchMedia('(max-width: 880px)').matches;
+    var upright = small && window.matchMedia('(orientation: portrait)').matches;
     Array.prototype.forEach.call(heroVideo.querySelectorAll('source'), function (src) {
-      src.src = (small && src.dataset.mobile) || src.dataset.src;
+      src.src = (upright && src.dataset.portrait) || (small && src.dataset.mobile) || src.dataset.src;
     });
 
     // browsers only allow unprompted playback when these are set before play()
@@ -110,45 +108,22 @@
       }
     });
 
-    var syncBtn = function () {
-      if (!filmBtn) return;
-      filmBtn.textContent = heroVideo.paused ? 'Play film' : 'Pause film';
-      filmBtn.classList.toggle('is-paused', heroVideo.paused);
-    };
-    heroVideo.addEventListener('play', syncBtn);
-    heroVideo.addEventListener('pause', syncBtn);
-
     var startVideo = function () {
       var playing = heroVideo.play();
       if (playing && playing.catch) {
         playing.catch(function (err) {
           lastRefusal = (err && err.name) || 'refused';
-          syncBtn();
         });
       }
     };
 
-    if (filmBtn) {
-      filmBtn.hidden = false;
-      filmBtn.addEventListener('click', function () {
-        if (heroVideo.paused) {
-          userPaused = false;
-          startVideo();
-        } else {
-          userPaused = true;
-          heroVideo.pause();
-        }
-      });
-    }
-
     heroVideo.load();
     startVideo();
-    syncBtn();
 
     // Low Power Mode and data savers refuse unprompted playback, so try
     // again on the first touch, and whenever the tab comes back into view
     var nudge = function () {
-      if (heroVideo.paused && !userPaused) startVideo();
+      if (heroVideo.paused) startVideo();
     };
     ['touchstart', 'click', 'keydown', 'scroll'].forEach(function (evt) {
       window.addEventListener(evt, nudge, { passive: true, once: true });
