@@ -90,8 +90,9 @@
     var lastRefusal = '';
 
     var small = window.matchMedia('(max-width: 880px)').matches;
+    var upright = small && window.matchMedia('(orientation: portrait)').matches;
     Array.prototype.forEach.call(heroVideo.querySelectorAll('source'), function (src) {
-      src.src = (small && src.dataset.mobile) || src.dataset.src;
+      src.src = (upright && src.dataset.portrait) || (small && src.dataset.mobile) || src.dataset.src;
     });
 
     // browsers only allow unprompted playback when these are set before play()
